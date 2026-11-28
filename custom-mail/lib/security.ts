@@ -5,7 +5,7 @@ export function safeEqual(a: string, b: string) { const aa = Buffer.from(a); con
 export function createSession() { if (secret().length < 32) throw new Error("SESSION_SECRET must be at least 32 characters."); const payload = Buffer.from(`${process.env.ADMIN_EMAIL}:${Date.now() + 7 * 86400000}`).toString("base64url"); return `${payload}.${createHmac("sha256", secret()).update(payload).digest("base64url")}`; }
 export function isSignedIn(req: NextRequest) {
   const sso = req.cookies.get("seraai_mail_session")?.value ?? "";
-  const [ssoPayload, ssoSignature] = sso.split(".");
+  const ssoParts = sso.split(".");\n  const ssoSignature = ssoParts.pop() ?? "";\n  const ssoPayload = ssoParts.join(".");
   const ssoSecret = process.env.EMAIL_SSO_SECRET || "";
   if (ssoPayload && ssoSignature && ssoSecret.length >= 32) {
     const expectedSso = createHmac("sha256", ssoSecret).update(ssoPayload).digest("hex");
