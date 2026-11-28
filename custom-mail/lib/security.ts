@@ -15,3 +15,22 @@ export function isSignedIn(req: NextRequest) {
     if (match && Number(match[1]) > Math.floor(Date.now()/1000) && Number(match[1]) <= Math.floor(Date.now()/1000)+43260 && safeEqual(ssoSignature, expectedSso)) return true;
   }
   const token = req.cookies.get("seraai_session")?.value ?? ""; const [payload, signature] = token.split("."); if (!payload || !signature || !secret()) return false; const expected = createHmac("sha256", secret()).update(payload).digest("base64url"); if (!safeEqual(signature, expected)) return false; try { const [email, expiry] = Buffer.from(payload, "base64url").toString().split(":"); return email?.toLowerCase() === process.env.ADMIN_EMAIL?.toLowerCase() && Number(expiry) > Date.now(); } catch { return false; } }
+
+export function createOAuthState() {
+  const sessionSecret = secret();
+  if (sessionSecret.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters.");
+  const payload = Buffer.from(`${Math.floor(Date.now() / 1000)}:${crypto.randomUUID()}`).toString("base64url");
+  const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+export function verifyOAuthState(state: string) {
+  const [payload, signature] = state.split(".");
+  if (!payload || !signature || !secret()) return false;
+  const expected = createHmac("sha256", secret()).update(payload).digest("base64url");
+  if (!safeEqual(signature, expected)) return false;
+  try {
+    const [issuedAt] = Buffer.from(payload, "base64url").toString().split(":");
+    const age = Math.floor(Date.now() / 1000) - Number(issuedAt);
+    return Number.isInteger(Number(issuedAt)) && age >= 0 && age <= 600;
+  } catch { return false; }
+}
