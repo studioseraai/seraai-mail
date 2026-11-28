@@ -15,7 +15,7 @@ A clean-room Studio Seraai inbox assistant. It uses Google Gmail API and a priva
 
 1. Create a private Vercel Blob store connected to this project; Vercel supplies `BLOB_READ_WRITE_TOKEN`.
 2. Create a Google OAuth web client. Add `${APP_URL}/api/auth/google/callback` as an authorized redirect URI. Enable Gmail API and configure the OAuth consent screen.
-3. Set `APP_URL` (the SERAAI OS `/mail` URL), `EMAIL_SSO_SECRET` (same random 32+ character secret in SERAAI OS and Seraai Mail), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. Generate random 32-byte secrets for session, encryption, and cron values. Do not expose secrets with a `NEXT_PUBLIC_` prefix.
+3. Set `APP_URL` (the SERAAI OS origin), `GOOGLE_REDIRECT_URI` (the existing Seraai Mail OAuth callback URL), `EMAIL_SSO_SECRET` (same random 32+ character secret in SERAAI OS and Seraai Mail), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. Generate random 32-byte secrets for session, encryption, and cron values. Do not expose secrets with a `NEXT_PUBLIC_` prefix.
 4. Run `npm install && npm run dev`, open `http://localhost:3000`, sign in, then connect Gmail.
 5. The included Vercel Cron runs daily at 09:00 Pakistan time. Scheduled filing remains paused until switched on from the signed-in app.
 
