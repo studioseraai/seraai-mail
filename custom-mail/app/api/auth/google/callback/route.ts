@@ -4,7 +4,6 @@ import { encrypt } from "@/lib/crypto";
 import { saveAccount } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
-  if (!isSignedIn(req)) return NextResponse.redirect(new URL(`${process.env.APP_URL}/`, req.url));
   const state = req.nextUrl.searchParams.get("state");
   if (!state || !verifyOAuthState(state)) return NextResponse.json({ error: "OAuth state check failed. Start the connection again." }, { status: 400 });
   const code = req.nextUrl.searchParams.get("code");
