@@ -21,15 +21,15 @@ export default function Inbox() {
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const s = await fetch("/api/auth/status").then(r => r.json());
+      const s = await fetch("/mail/api/auth/status").then(r => r.json());
       setStatus(s); if (!s.signedIn || !s.connected) { setRows([]); setTrusted([]); return; }
-      const [inbox, senders] = await Promise.all([fetch("/api/inbox").then(r => r.json()), fetch("/api/trusted").then(r => r.json())]);
+      const [inbox, senders] = await Promise.all([fetch("/mail/api/inbox").then(r => r.json()), fetch("/mail/api/trusted").then(r => r.json())]);
       if (inbox.error) throw new Error(inbox.error);
       setRows(inbox.messages ?? []); setTrusted(senders.senders ?? []); setSelected([]);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load inbox."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void (async () => { const s = await fetch("/api/auth/status").then(r=>r.json()).catch(()=>({signedIn:false})); setStatus(s); if (s.signedIn) void refresh(); })(); }, [refresh]);
+  useEffect(() => { void (async () => { const s = await fetch("/mail/api/auth/status").then(r=>r.json()).catch(()=>({signedIn:false})); setStatus(s); if (s.signedIn) void refresh(); })(); }, [refresh]);
 
   const filtered = useMemo(() => rows.filter(m => {
     const matchesTab = tab === "all" || (tab === "review" ? m.decision === "marketing" : m.decision === "keep");
@@ -38,15 +38,15 @@ export default function Inbox() {
   const candidates = rows.filter(m => m.decision === "marketing").length;
   const choose = (id: string) => setSelected(v => v.includes(id) ? v.filter(x => x !== id) : [...v,id]);
 
-  async function login(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const password = new FormData(e.currentTarget).get("password"); setBusy(true); setError(""); try { const r = await fetch("/api/auth/login", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({password}) }); const data=await r.json(); if(!r.ok) throw new Error(data.error); await refresh(); } catch(e) { setError(e instanceof Error ? e.message : "Sign-in failed."); } finally {setBusy(false);} }
-  async function apply() { if (!selected.length || !window.confirm(`Archive ${selected.length} selected messages that still pass the marketing safety check?`)) return; setBusy(true); setError(""); try { const r=await fetch("/api/triage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:"apply",ids:selected})}); const data=await r.json(); if(!r.ok) throw new Error(data.error); const done=data.results.filter((x:{archived:boolean})=>x.archived).length; setNotice(`${done} archived. ${data.results.length-done} kept by the safety check.`); await refresh(); } catch(e) {setError(e instanceof Error?e.message:"Apply failed.");} finally {setBusy(false);} }
-  async function trust(email: string) { const r=await fetch("/api/trusted",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email})}); const data=await r.json(); if(!r.ok) setError(data.error); else {setNotice(`${email} is now protected as a trusted sender.`); await refresh();} }
-  async function logout() { await fetch("/api/auth/logout",{method:"POST"}); setStatus({signedIn:false}); setRows([]); }
+  async function login(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const password = new FormData(e.currentTarget).get("password"); setBusy(true); setError(""); try { const r = await fetch("/mail/api/auth/login", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({password}) }); const data=await r.json(); if(!r.ok) throw new Error(data.error); await refresh(); } catch(e) { setError(e instanceof Error ? e.message : "Sign-in failed."); } finally {setBusy(false);} }
+  async function apply() { if (!selected.length || !window.confirm(`Archive ${selected.length} selected messages that still pass the marketing safety check?`)) return; setBusy(true); setError(""); try { const r=await fetch("/mail/api/triage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:"apply",ids:selected})}); const data=await r.json(); if(!r.ok) throw new Error(data.error); const done=data.results.filter((x:{archived:boolean})=>x.archived).length; setNotice(`${done} archived. ${data.results.length-done} kept by the safety check.`); await refresh(); } catch(e) {setError(e instanceof Error?e.message:"Apply failed.");} finally {setBusy(false);} }
+  async function trust(email: string) { const r=await fetch("/mail/api/trusted",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email})}); const data=await r.json(); if(!r.ok) setError(data.error); else {setNotice(`${email} is now protected as a trusted sender.`); await refresh();} }
+  async function logout() { await fetch("/mail/api/auth/logout",{method:"POST"}); setStatus({signedIn:false}); setRows([]); }
   async function toggleAutomation() {
     const next = !status.automationEnabled;
     const message = next ? "Turn on daily automatic filing? Only likely marketing messages will be filed, and trusted senders or messages with business terms remain in Inbox." : "Pause daily automatic filing?";
     if (!window.confirm(message)) return;
-    const r = await fetch("/api/settings",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({automationEnabled:next})});
+    const r = await fetch("/mail/api/settings",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({automationEnabled:next})});
     const data=await r.json(); if(!r.ok){setError(data.error);return;} setStatus(s=>({...s,automationEnabled:data.automationEnabled}));
   }
 
@@ -54,7 +54,7 @@ export default function Inbox() {
 
   return <main className="app-shell"><aside className="sidebar"><div className="brand"><div className="mark small">S</div><div><strong>SERAAI</strong><span>MAIL STUDIO</span></div></div><div className="nav-label">WORKSPACE</div><button className={`nav-item ${tab==="all"?"active":""}`} onClick={()=>setTab("all")}><span>▦</span> Inbox <b>{rows.length}</b></button><button className={`nav-item ${tab==="review"?"active":""}`} onClick={()=>setTab("review")}><span>✳</span> Review to file <b className="gold-count">{candidates}</b></button><button className={`nav-item ${tab==="kept"?"active":""}`} onClick={()=>setTab("kept")}><span>♡</span> People & clients</button><div className="sidebar-bottom"><div className="shield">✓</div><div><strong>Safety is on</strong><p>Nothing sends automatically.</p></div></div></aside>
     <section className="main-area"><header className="topbar"><div><p className="eyebrow">YOUR GALLERY, AT A GLANCE</p><h1>Good afternoon.</h1></div><div className="top-actions"><span className="account-pill"><i/> {status.email}</span><button className="text-button" onClick={logout}>Sign out</button></div></header>
-      {!status.connected ? <div className="connect-panel"><div className="connect-icon">✉</div><div><h2>Connect the Studio Seraai inbox</h2><p>Secure Google sign-in enables read and organize access. Messages are never sent by this app.</p></div><a className="primary" href="/api/auth/google">Connect Gmail <span>↗</span></a></div> : <>
+      {!status.connected ? <div className="connect-panel"><div className="connect-icon">✉</div><div><h2>Connect the Studio Seraai inbox</h2><p>Secure Google sign-in enables read and organize access. Messages are never sent by this app.</p></div><a className="primary" href="/mail/api/auth/google">Connect Gmail <span>↗</span></a></div> : <>
       <section className="welcome-strip"><div><span className="welcome-icon">✦</span><div><strong>Your inbox, with room to think.</strong><p>{candidates ? `${candidates} likely marketing messages are ready for your review.` : "Client and company mail stays front and center."}</p></div></div><div className="strip-right"><button className={`automation-pill ${status.automationEnabled?"on":""}`} onClick={toggleAutomation}><i/>{status.automationEnabled?"Daily filing on":"Daily filing off"}</button>{selected.length>0&&<button className="primary" onClick={apply} disabled={busy}>{busy?"Applying…":`File ${selected.length} selected`}</button>}<button className="icon-button" onClick={()=>void refresh()} title="Refresh inbox">↻</button></div></section>
       <div className="metrics"><div><span>INBOX SCANNED</span><strong>{rows.length}<small> recent</small></strong></div><div><span>READY TO REVIEW</span><strong>{candidates}<small> suggested</small></strong></div><div><span>PROTECTED PEOPLE</span><strong>{trusted.length}<small> trusted</small></strong></div></div>
       <div className="mail-panel"><div className="mail-toolbar"><div className="tabs"><button className={tab==="all"?"selected":""} onClick={()=>setTab("all")}>All mail</button><button className={tab==="review"?"selected":""} onClick={()=>setTab("review")}>To review <span>{candidates}</span></button><button className={tab==="kept"?"selected":""} onClick={()=>setTab("kept")}>People</button></div><div className="search"><span>⌕</span><input placeholder="Search sender or subject" value={query} onChange={e=>setQuery(e.target.value)}/></div></div>
