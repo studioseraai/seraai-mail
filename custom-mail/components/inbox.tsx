@@ -21,8 +21,9 @@ export default function Inbox() {
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [s, inbox, senders] = await Promise.all([fetch("/api/auth/status").then(r => r.json()), fetch("/api/inbox").then(r => r.json()), fetch("/api/trusted").then(r => r.json())]);
-      setStatus(s); if (!s.signedIn) return;
+      const s = await fetch("/api/auth/status").then(r => r.json());
+      setStatus(s); if (!s.signedIn || !s.connected) { setRows([]); setTrusted([]); return; }
+      const [inbox, senders] = await Promise.all([fetch("/api/inbox").then(r => r.json()), fetch("/api/trusted").then(r => r.json())]);
       if (inbox.error) throw new Error(inbox.error);
       setRows(inbox.messages ?? []); setTrusted(senders.senders ?? []); setSelected([]);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load inbox."); }
