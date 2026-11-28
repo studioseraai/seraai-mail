@@ -1,0 +1,4 @@
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+function key() { const raw = process.env.TOKEN_ENCRYPTION_KEY ?? ""; if (!/^[a-f0-9]{64}$/i.test(raw)) throw new Error("TOKEN_ENCRYPTION_KEY must be 64 hex characters."); return Buffer.from(raw, "hex"); }
+export function encrypt(value: string) { const iv = randomBytes(12); const cipher = createCipheriv("aes-256-gcm", key(), iv); const data = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]); return [iv, cipher.getAuthTag(), data].map(x => x.toString("base64url")).join("."); }
+export function decrypt(value: string) { const [iv, tag, data] = value.split(".").map(x => Buffer.from(x, "base64url")); const decipher = createDecipheriv("aes-256-gcm", key(), iv); decipher.setAuthTag(tag); return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8"); }

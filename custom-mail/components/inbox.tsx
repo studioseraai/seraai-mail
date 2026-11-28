@@ -1,0 +1,58 @@
+"use client";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+
+type Mail = { id: string; from: string; email: string; subject: string; date: string; snippet: string; unread: boolean; decision: "keep" | "marketing" };
+type Status = { signedIn: boolean; connected?: boolean; email?: string };
+
+function shortDate(value: string) { const d = new Date(value); return Number.isNaN(+d) ? "" : d.toLocaleDateString("en", { month: "short", day: "numeric" }); }
+
+export default function Inbox() {
+  const [status, setStatus] = useState<Status>({ signedIn: false });
+  const [rows, setRows] = useState<Mail[]>([]);
+  const [trusted, setTrusted] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<"all" | "review" | "kept">("all");
+
+  const refresh = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const [s, inbox, senders] = await Promise.all([fetch("/api/auth/status").then(r => r.json()), fetch("/api/inbox").then(r => r.json()), fetch("/api/trusted").then(r => r.json())]);
+      setStatus(s); if (!s.signedIn) return;
+      if (inbox.error) throw new Error(inbox.error);
+      setRows(inbox.messages ?? []); setTrusted(senders.senders ?? []); setSelected([]);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load inbox."); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void (async () => { const s = await fetch("/api/auth/status").then(r=>r.json()).catch(()=>({signedIn:false})); setStatus(s); if (s.signedIn) void refresh(); })(); }, [refresh]);
+
+  const filtered = useMemo(() => rows.filter(m => {
+    const matchesTab = tab === "all" || (tab === "review" ? m.decision === "marketing" : m.decision === "keep");
+    const q = query.toLowerCase(); return matchesTab && (!q || `${m.from} ${m.subject} ${m.snippet}`.toLowerCase().includes(q));
+  }), [rows, tab, query]);
+  const candidates = rows.filter(m => m.decision === "marketing").length;
+  const choose = (id: string) => setSelected(v => v.includes(id) ? v.filter(x => x !== id) : [...v,id]);
+
+  async function login(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const password = new FormData(e.currentTarget).get("password"); setBusy(true); setError(""); try { const r = await fetch("/api/auth/login", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({password}) }); const data=await r.json(); if(!r.ok) throw new Error(data.error); await refresh(); } catch(e) { setError(e instanceof Error ? e.message : "Sign-in failed."); } finally {setBusy(false);} }
+  async function apply() { if (!selected.length || !window.confirm(`Archive ${selected.length} selected messages that still pass the marketing safety check?`)) return; setBusy(true); setError(""); try { const r=await fetch("/api/triage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({mode:"apply",ids:selected})}); const data=await r.json(); if(!r.ok) throw new Error(data.error); const done=data.results.filter((x:{archived:boolean})=>x.archived).length; setNotice(`${done} archived. ${data.results.length-done} kept by the safety check.`); await refresh(); } catch(e) {setError(e instanceof Error?e.message:"Apply failed.");} finally {setBusy(false);} }
+  async function trust(email: string) { const r=await fetch("/api/trusted",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email})}); const data=await r.json(); if(!r.ok) setError(data.error); else {setNotice(`${email} is now protected as a trusted sender.`); await refresh();} }
+  async function logout() { await fetch("/api/auth/logout",{method:"POST"}); setStatus({signedIn:false}); setRows([]); }
+
+  if (!status.signedIn) return <main className="login-shell"><div className="login-card"><div className="mark">S</div><p className="eyebrow">STUDIO SERAAI · PRIVATE MAIL</p><h1>A calmer inbox<br/>for your gallery.</h1><p className="muted">Client conversations stay in view. Marketing mail is reviewed before it gets filed.</p><form onSubmit={login}><label htmlFor="password">Workspace password</label><input id="password" name="password" type="password" autoComplete="current-password" required placeholder="Enter your private access password"/><button className="primary full" disabled={busy}>{busy?"Signing in…":"Open Seraai Mail"}</button></form>{error&&<p className="error">{error}</p>}<p className="privacy">Private Studio Seraai workspace · No automatic replies</p></div></main>;
+
+  return <main className="app-shell"><aside className="sidebar"><div className="brand"><div className="mark small">S</div><div><strong>SERAAI</strong><span>MAIL STUDIO</span></div></div><div className="nav-label">WORKSPACE</div><button className={`nav-item ${tab==="all"?"active":""}`} onClick={()=>setTab("all")}><span>▦</span> Inbox <b>{rows.length}</b></button><button className={`nav-item ${tab==="review"?"active":""}`} onClick={()=>setTab("review")}><span>✳</span> Review to file <b className="gold-count">{candidates}</b></button><button className={`nav-item ${tab==="kept"?"active":""}`} onClick={()=>setTab("kept")}><span>♡</span> People & clients</button><div className="sidebar-bottom"><div className="shield">✓</div><div><strong>Safety is on</strong><p>Nothing sends automatically.</p></div></div></aside>
+    <section className="main-area"><header className="topbar"><div><p className="eyebrow">YOUR GALLERY, AT A GLANCE</p><h1>Good afternoon.</h1></div><div className="top-actions"><span className="account-pill"><i/> {status.email}</span><button className="text-button" onClick={logout}>Sign out</button></div></header>
+      {!status.connected ? <div className="connect-panel"><div className="connect-icon">✉</div><div><h2>Connect the Studio Seraai inbox</h2><p>Secure Google sign-in enables read and organize access. Messages are never sent by this app.</p></div><a className="primary" href="/api/auth/google">Connect Gmail <span>↗</span></a></div> : <>
+      <section className="welcome-strip"><div><span className="welcome-icon">✦</span><div><strong>Your inbox, with room to think.</strong><p>{candidates ? `${candidates} likely marketing messages are ready for your review.` : "Client and company mail stays front and center."}</p></div></div><div className="strip-right">{selected.length>0&&<button className="primary" onClick={apply} disabled={busy}>{busy?"Applying…":`File ${selected.length} selected`}</button>}<button className="icon-button" onClick={()=>void refresh()} title="Refresh inbox">↻</button></div></section>
+      <div className="metrics"><div><span>INBOX SCANNED</span><strong>{rows.length}<small> recent</small></strong></div><div><span>READY TO REVIEW</span><strong>{candidates}<small> suggested</small></strong></div><div><span>PROTECTED PEOPLE</span><strong>{trusted.length}<small> trusted</small></strong></div></div>
+      <div className="mail-panel"><div className="mail-toolbar"><div className="tabs"><button className={tab==="all"?"selected":""} onClick={()=>setTab("all")}>All mail</button><button className={tab==="review"?"selected":""} onClick={()=>setTab("review")}>To review <span>{candidates}</span></button><button className={tab==="kept"?"selected":""} onClick={()=>setTab("kept")}>People</button></div><div className="search"><span>⌕</span><input placeholder="Search sender or subject" value={query} onChange={e=>setQuery(e.target.value)}/></div></div>
+      {error&&<div className="alert">{error}</div>}{notice&&<div className="notice">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+      {loading?<div className="empty">Opening your inbox…</div>:filtered.length===0?<div className="empty"><span>✧</span><h3>All clear for now</h3><p>When new messages arrive, your people and marketing suggestions will show here.</p></div>:<div className="mail-list">{filtered.map(m=><article className={`mail-row ${m.unread?"unread":""}`} key={m.id}><input className="check" type="checkbox" checked={selected.includes(m.id)} onChange={()=>choose(m.id)} aria-label={`Select ${m.subject}`}/><div className="avatar">{(m.from.match(/^[^<]+/)?.[0].trim()[0]??"?").toUpperCase()}</div><div className="mail-content"><div className="mail-meta"><strong>{m.from}</strong><time>{shortDate(m.date)}</time></div><div className="subject-line"><span>{m.subject}</span><span className={`badge ${m.decision}`}>{m.decision==="marketing"?"Review to file":"Keep in inbox"}</span></div><p>{m.snippet}</p></div><button className="row-action" title="Protect this sender" onClick={()=>void trust(m.email)}>♡</button></article>)}</div>}
+      <footer className="list-footer">Showing the latest {rows.length} messages from the last 30 days <span>Gmail secure connection</span></footer></div>
+      <div className="footnote"><span>✳</span> Seraai only files messages after you review and confirm. Customer conversations are protected by default.</div></>}
+    </section></main>;
+}
