@@ -14,7 +14,7 @@ export function isSignedIn(req: NextRequest) {
     const match = /^v1\.(\d{10})$/.exec(ssoPayload);
     if (match && Number(match[1]) > Math.floor(Date.now()/1000) && Number(match[1]) <= Math.floor(Date.now()/1000)+43260 && safeEqual(ssoSignature, expectedSso)) return true;
   }
-  const token = req.cookies.get("seraai_session")?.value ?? ""; const [payload, signature] = token.split("."); if (!payload || !signature || !secret()) return false; const expected = createHmac("sha256", secret()).update(payload).digest("base64url"); if (!safeEqual(signature, expected)) return false; try { const [email, expiry] = Buffer.from(payload, "base64url").toString().split(":"); return email?.toLowerCase() === process.env.ADMIN_EMAIL?.toLowerCase() && Number(expiry) > Date.now(); } catch { return false; } }
+  if (process.env.NODE_ENV === "production") return false;\n  const token = req.cookies.get("seraai_session")?.value ?? ""; const [payload, signature] = token.split("."); if (!payload || !signature || !secret()) return false; const expected = createHmac("sha256", secret()).update(payload).digest("base64url"); if (!safeEqual(signature, expected)) return false; try { const [email, expiry] = Buffer.from(payload, "base64url").toString().split(":"); return email?.toLowerCase() === process.env.ADMIN_EMAIL?.toLowerCase() && Number(expiry) > Date.now(); } catch { return false; } }
 
 export function createOAuthState() {
   const sessionSecret = secret();

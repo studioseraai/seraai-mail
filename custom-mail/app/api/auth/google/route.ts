@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSignedIn, createOAuthState } from "@/lib/security";
 export async function GET(req: NextRequest) {
-  if (!isSignedIn(req)) return NextResponse.redirect(new URL(`${process.env.APP_URL}/`, req.url));
+  if (!isSignedIn(req)) return NextResponse.redirect(new URL("/?view=Email%20Automation", process.env.APP_URL!));
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) return NextResponse.json({ error: "Google OAuth is not configured." }, { status: 503 });
   const state = createOAuthState();
