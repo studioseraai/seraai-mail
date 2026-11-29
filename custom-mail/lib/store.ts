@@ -1,10 +1,10 @@
 import { get, put } from "@vercel/blob";
 import { decrypt, encrypt } from "@/lib/crypto";
 
-type State = { email: string | null; refreshToken: string | null; trustedSenders: string[]; automationEnabled: boolean };
+type State = { email: string | null; refreshToken: string | null; trustedSenders: string[]; automationEnabled: boolean; oauthStates: Record<string, number> };
 type Account = { email: string; refresh_token: string };
 const PATH = "private/seraai-mail/state.enc.json";
-const emptyState: State = { email: null, refreshToken: null, trustedSenders: [], automationEnabled: false };
+const emptyState: State = { email: null, refreshToken: null, trustedSenders: [], automationEnabled: false, oauthStates: {} };
 
 async function readState(): Promise<State> {
   const blob = await get(PATH, { access: "private" });
@@ -35,6 +35,22 @@ export async function addTrustedSender(email: string) { await updateState(state 
 export async function automationEnabled(): Promise<boolean> { return (await readState()).automationEnabled; }
 export async function setAutomationEnabled(enabled: boolean) { await updateState(state => ({ ...state, automationEnabled: enabled })); }
 export async function disconnectAccount() { await updateState(state => ({ ...state, email: null, refreshToken: null, automationEnabled: false })); }
+export async function createOAuthState(stateToken: string, expiresAt: number) {
+  await updateState(state => {
+    const active = Object.fromEntries(Object.entries(state.oauthStates ?? {}).filter(([, expiry]) => expiry > Date.now()));
+    active[stateToken] = expiresAt;
+    return { ...state, oauthStates: active };
+  });
+}
+export async function consumeOAuthState(stateToken: string): Promise<boolean> {
+  const state = await readState();
+  const expiresAt = state.oauthStates?.[stateToken];
+  if (!expiresAt || expiresAt < Date.now()) return false;
+  const oauthStates = { ...state.oauthStates };
+  delete oauthStates[stateToken];
+  await writeState({ ...state, oauthStates });
+  return true;
+}
 export async function ensureLabel(name: string) {
   const { gmailFetch } = await import("@/lib/gmail");
   const labels = await gmailFetch<{ labels?: { id: string; name: string }[] }>("/labels");
