@@ -37,3 +37,31 @@ export function suggestedReply(msg: GmailMessage): SuggestedReply {
   return { category, body: `Thank you for reaching out to Studio Seraai. We have received your message, and our gallery team will get back to you as soon as possible.\n\n${SIGNOFF}` };
 }
 
+/** Only replies to routine, high-confidence gallery questions are eligible for unattended sending. */
+export function automaticReply(msg: GmailMessage): SuggestedReply | null {
+  const subject = getHeader(msg, "Subject");
+  const body = getPlainBody(msg).slice(0, 6000);
+  const text = `${subject}\n${body}`.toLowerCase();
+  const category = categoryFor(subject, body);
+
+  if (category === "Gallery visit") {
+    if (/\b(address|location|located|where are you|where is (the )?gallery|visit(ing)? the gallery)\b/.test(text)) {
+      return { category, body: `Thank you for reaching out. Studio Seraai is at Building 12-E, 8th Zamzama Commercial Lane, DHA Phase 5, Karachi, 75500. You can reach the gallery at (021) 3339 1449.\n\nPlease let us know when you would like to visit so our team can help with arrangements.\n\n${SIGNOFF}` };
+    }
+    if (/\b(hours|opening time|open today|when are you open)\b/.test(text)) {
+      return { category, body: `Thank you for your interest in visiting Studio Seraai. Please share your preferred date and time, and our gallery team will confirm availability.\n\n${SIGNOFF}` };
+    }
+    return null;
+  }
+
+  if (category === "Artwork inquiry" && /\b(price|pricing|how much|available|availability|purchase|buy|interested in|commission)\b/.test(text)) {
+    return { category, body: `Thank you for your interest in Studio Seraai. Please send us the artwork title, artist name, or a link/photo of the piece you have in mind. Our team will confirm its current availability and price.\n\n${SIGNOFF}` };
+  }
+
+  if (category === "Artist inquiry" && /\b(artist|portfolio|represent|exhibition submission|show proposal)\b/.test(text)) {
+    return { category, body: `Thank you for contacting Studio Seraai and for your interest in exhibiting with us. Please share a portfolio link and a short introduction to your work. Our gallery team will review it and follow up.\n\n${SIGNOFF}` };
+  }
+
+  return null;
+}
+

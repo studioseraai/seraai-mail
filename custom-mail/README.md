@@ -7,17 +7,17 @@ A clean-room Studio Seraai inbox assistant. It uses Google Gmail API and a priva
 - Keeps business and client mail visible. `CATEGORY_PERSONAL` / `CATEGORY_PRIMARY`, trusted senders, and messages with business terms are protected.
 - Treats marketing as archive candidates only when Gmail marks Promotions/Updates and marketing language is present, or bulk mail has a matching marketing signal.
 - Adds `Seraai/Marketing` and removes `INBOX` only after an explicit Apply action.
-- Optional daily filing checks recent Gmail Promotions; scheduled filing is off until the owner enables it in the app.
-- Creates rule-based, Studio Seraai reply drafts for gallery visits, artwork questions, artist submissions, and general inquiries. Drafts are saved in Gmail and are never sent by the app.
-- It is a conservative rule-based MVP. Review every proposed archive and every reply draft during the initial rollout.
+- Optional filing checks recent inbox mail every 15 minutes. Only confidently identified marketing messages are labeled and archived; the owner controls the filing switch in SERAAI OS.
+- Optional automatic replies are limited to clear gallery visit/location questions, artwork availability or price inquiries, and artist exhibition submissions. Operations mail, bulk mail, trusted senders, and ambiguous conversations are never auto-replied to. Replies remain off until Gmail `gmail.send` access is granted and the owner turns on the control in SERAAI OS.
+- The inbox also supports on-demand reply drafts. Drafts are never sent by the draft action.
 
 ## Required setup
 
 1. Create a private Vercel Blob store connected to this project; Vercel supplies `BLOB_READ_WRITE_TOKEN`.
-2. Create a Google OAuth web client. Add `${APP_URL}/api/auth/google/callback` as an authorized redirect URI. Enable Gmail API and configure the OAuth consent screen. Gmail access requests `gmail.modify` for inbox organization and `gmail.compose` to save reply drafts.
+2. Create a Google OAuth web client. Add `${APP_URL}/api/auth/google/callback` as an authorized redirect URI. Enable Gmail API and configure the OAuth consent screen. Gmail access requests `gmail.modify` for inbox organization, `gmail.compose` for reply drafts, and `gmail.send` only for the opt-in automatic reply feature.
 3. Set `APP_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. Generate random 32-byte secrets for session, encryption, and cron values. Do not expose secrets with a `NEXT_PUBLIC_` prefix.
 4. Run `npm install && npm run dev`, open `http://localhost:3000`, sign in, then connect Gmail.
-5. The included Vercel Cron runs daily at 09:00 Pakistan time. Scheduled filing remains paused until switched on from the signed-in app. Reply drafts are created on demand from the inbox; no reply is sent automatically.
+5. The included Vercel Cron checks the inbox every 15 minutes. Filing and automatic replies are controlled separately from the signed-in app. Automatic replies are disabled until the Gmail send grant is present and the owner enables them.
 
 All mailbox state is encrypted with AES-256-GCM and stored in a private Blob. The Blob token is server-only. Do not expose it with a `NEXT_PUBLIC_` prefix.
 

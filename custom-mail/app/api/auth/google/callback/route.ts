@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   const profile = await profileResponse.json();
   const email = String(profile.emailAddress ?? "").toLowerCase();
   if (!email || email !== process.env.ADMIN_EMAIL?.toLowerCase()) return NextResponse.json({ error: "Connected Gmail does not match the configured Studio Seraai account." }, { status: 403 });
-  await saveAccount(email, encrypt(tokens.refresh_token));
+  const authorizedScopes = String(tokens.scope ?? "").split(/\s+/).filter(Boolean);
+  await saveAccount(email, encrypt(tokens.refresh_token), authorizedScopes);
   return NextResponse.redirect(returnUrl);
 }

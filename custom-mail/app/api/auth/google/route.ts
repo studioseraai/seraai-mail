@@ -9,6 +9,6 @@ export async function GET(req: NextRequest) {
   const callback = process.env.GOOGLE_REDIRECT_URI || `${process.env.APP_URL}/mail/api/auth/google/callback`;
   await createOAuthState(state, Date.now() + 10 * 60 * 1000);
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.search = new URLSearchParams({ client_id: clientId, redirect_uri: callback, response_type: "code", scope: "openid email https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.compose", access_type: "offline", prompt: "consent", state }).toString();
+  url.search = new URLSearchParams({ client_id: clientId, redirect_uri: callback, response_type: "code", scope: "openid email https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.send", access_type: "offline", prompt: "consent", state }).toString();
   return NextResponse.redirect(url);
 }
