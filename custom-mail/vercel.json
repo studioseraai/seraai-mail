@@ -1,14 +1,6 @@
 {
-  "crons": [
-    {
-      "path": "/mail/api/cron/file-marketing",
-      "schedule": "0 4 * * *"
-    }
-  ],
+  "crons": [{ "path": "/api/cron/file-marketing", "schedule": "0 4 * * *" }],
   "rewrites": [
-    {
-      "source": "/api/auth/google/callback",
-      "destination": "/mail/api/auth/google/callback"
-    }
+    { "source": "/api/auth/google/callback", "destination": "/mail/api/auth/google/callback" }
   ]
 }
