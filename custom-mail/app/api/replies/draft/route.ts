@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (typeof id !== "string" || !id || id.length > 256) return NextResponse.json({ error: "Choose an email to reply to." }, { status: 400 });
   try {
     const msg = await gmailFetch<GmailMessage>(`/messages/${encodeURIComponent(id)}`, { format: "full" });
-    const from = getHeader(msg, "From");
+    const from = getHeader(msg, "Reply-To") || getHeader(msg, "From");
     const to = replyAddress(from);
     if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return NextResponse.json({ error: "This message does not have a valid reply address." }, { status: 400 });
     const subject = getHeader(msg, "Subject").replace(/[\r\n]+/g, " ").trim();
