@@ -152,7 +152,7 @@ export default function Inbox() {
           <div className="avatar" aria-hidden="true">{(message.from.match(/^[^<]+/)?.[0].trim()[0] ?? "?").toUpperCase()}</div>
           <div className="mail-content"><div className="mail-meta"><strong>{message.from}</strong><time>{shortDate(message.date)}</time></div>
             <div className="subject-line"><span>{message.subject}</span><span className={`badge ${message.decision}`}>{message.decision === "marketing" ? "Review to file" : "Keep in inbox"}</span></div><p>{message.snippet}</p></div>
-          {message.decision === "keep" && <button className="protect-button" title="Protect this sender" aria-label={`Protect ${message.email}`} onClick={() => void trust(message.email)}>♡</button>}
+          <button className={`protect-button ${trusted.includes(message.email) ? "protected" : ""}`} title={trusted.includes(message.email) ? "Trusted sender" : "Protect this sender"} aria-label={trusted.includes(message.email) ? `Protected ${message.email}` : `Protect ${message.email}`} disabled={trusted.includes(message.email)} onClick={() => void trust(message.email)}>{trusted.includes(message.email) ? "✓" : "♡"}</button>
         </article>)}</div>}
       <footer className="list-footer"><span>Showing latest {rows.length} inbox messages from the last 30 days</span><span>Secure Gmail connection</span></footer>
     </div>
