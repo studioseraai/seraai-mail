@@ -1,7 +1,18 @@
 import { decrypt } from "@/lib/crypto";
 import { getAccount } from "@/lib/store";
-export type GmailMessage = { id: string; threadId: string; snippet?: string; labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } };
+export type GmailPart = { mimeType?: string; body?: { data?: string }; parts?: GmailPart[] };
+export type GmailMessage = { id: string; threadId: string; snippet?: string; labelIds?: string[]; payload?: GmailPart & { headers?: { name: string; value: string }[] } };
 export function getHeader(msg: GmailMessage, name: string) { return msg.payload?.headers?.find(h => h.name.toLowerCase() === name.toLowerCase())?.value ?? ""; }
+export function getPlainBody(msg: GmailMessage): string {
+  const visit = (part?: GmailPart): string => {
+    if (!part) return "";
+    if (part.mimeType === "text/plain" && part.body?.data) {
+      try { return Buffer.from(part.body.data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"); } catch { return ""; }
+    }
+    return (part.parts ?? []).map(visit).find(Boolean) ?? "";
+  };
+  return visit(msg.payload) || msg.snippet || "";
+}
 type CachedToken = { value: string; expiresAt: number };
 let cachedToken: CachedToken | null = null;
 let pendingToken: Promise<string> | null = null;
