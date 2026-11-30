@@ -8,7 +8,7 @@ A clean-room Studio Seraai inbox assistant. It uses Google Gmail API and a priva
 - Treats marketing as archive candidates only when Gmail marks Promotions/Updates and marketing language is present, or bulk mail has a matching marketing signal.
 - Adds `Seraai/Marketing` and removes `INBOX` only after an explicit Apply action.
 - Optional filing checks recent inbox mail every 15 minutes. Only confidently identified marketing messages are labeled and archived; the owner controls the filing switch in SERAAI OS.
-- Optional automatic replies are limited to clear gallery visit/location questions, artwork availability or price inquiries, and artist exhibition submissions. Operations mail, bulk mail, trusted senders, and ambiguous conversations are never auto-replied to. Replies remain off until Gmail `gmail.send` access is granted and the owner turns on the control in SERAAI OS.
+- Optional automatic replies cover selected, high-confidence gallery intents: visits and location, hours requests, artwork details, availability and pricing, purchase questions, delivery, commissions, artist submissions, event/exhibition questions, press/collaborations, certificates, and artwork care/framing. Responses ask the team to confirm live or piece-specific details rather than inventing them. Operations mail, bulk mail, trusted senders, and ambiguous conversations are never auto-replied to. Replies remain off until Gmail `gmail.send` access is granted and the owner turns on the control in SERAAI OS.
 - The inbox also supports on-demand reply drafts. Drafts are never sent by the draft action.
 
 ## Required setup
