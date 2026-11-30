@@ -1,67 +1,102 @@
 import type { GmailMessage } from "@/lib/gmail";
 import { getHeader, getPlainBody } from "@/lib/gmail";
 
-export type MailCategory = "Gallery visit" | "Artwork inquiry" | "Artist inquiry" | "Client conversation" | "Marketing" | "Operations";
+export type MailCategory =
+  | "Gallery visit"
+  | "Gallery hours"
+  | "Artwork information"
+  | "Artwork availability / price"
+  | "Purchase inquiry"
+  | "Shipping / delivery"
+  | "Commission inquiry"
+  | "Artist submission"
+  | "Event / exhibition"
+  | "Press / collaboration"
+  | "Certificate / authenticity"
+  | "Artwork care / framing"
+  | "Client conversation"
+  | "Marketing"
+  | "Operations";
+
 export type SuggestedReply = { category: MailCategory; body: string };
 
 const SIGNOFF = "Warm regards,\nStudio Seraai\nA Gallery Where Walls Breathe Art.";
+const ADDRESS = "Building 12-E, 8th Zamzama Commercial Lane, DHA Phase 5, Karachi, 75500";
+const PHONE = "(021) 3339 1449";
+const ARTWORK_REFERENCE = "Please share the artwork title, artist name, inventory reference, or a link/photo of the piece.";
+
+function messageText(subject: string, body: string) {
+  return `${subject}\n${body}`.toLowerCase();
+}
 
 export function categoryFor(subject: string, snippet: string): MailCategory {
-  const text = `${subject} ${snippet}`.toLowerCase();
-  if (/unsubscribe|newsletter|discount|sale|offer|promo|black friday|deal/.test(text)) return "Marketing";
-  if (/invoice|payment|receipt|security|verification|sign.?in|password|deployment|alert/.test(text)) return "Operations";
-  if (/artist|portfolio|represent|exhibition submission|show proposal/.test(text)) return "Artist inquiry";
-  if (/visit|visiting|location|address|where are you|opening hours|gallery hours/.test(text)) return "Gallery visit";
-  if (/artwork|painting|price|available|purchase|buy|sale inquiry|commission/.test(text)) return "Artwork inquiry";
+  const text = messageText(subject, snippet);
+  if (/\b(unsubscribe|newsletter|weekly digest|discount|promo(?:tion)?|black friday|limited time|shop now|marketing)\b/.test(text)) return "Marketing";
+  if (/\b(invoice|receipt|refund|chargeback|security alert|verification code|sign.?in|password reset|deployment|server alert|failed payment)\b/.test(text)) return "Operations";
+  if (/\b(portfolio|artist submission|exhibition submission|show proposal|represent(?:ation)?)\b/.test(text)) return "Artist submission";
+  if (/\b(press|media inquiry|interview|partnership|collaborat(?:e|ion)|sponsorship)\b/.test(text)) return "Press / collaboration";
+  if (/\b(certificate of authenticity|authenticity|certificate|provenance|coa)\b/.test(text)) return "Certificate / authenticity";
+  if (/\b(fram(?:e|ing|ed)|care instructions|clean(?:ing)?|preserv(?:e|ation)|hang(?:ing)?)\b/.test(text)) return "Artwork care / framing";
+  if (/\b(deliver(?:y|ies)|ship(?:ping)?|courier|dispatch|send it to|send to)\b/.test(text)) return "Shipping / delivery";
+  if (/\b(commiss(?:ion|ioned)|custom (?:art|artwork|painting)|made to order)\b/.test(text)) return "Commission inquiry";
+  if (/\b(opening hours|gallery hours|business hours|when are you open|open today|opening time|what time do you open)\b/.test(text)) return "Gallery hours";
+  if (/\b(address|location|located|directions|where are you|where is (?:the|your) gallery|visit(?:ing)? (?:the )?gallery|come by|come visit)\b/.test(text)) return "Gallery visit";
+  if (/\b(rsvp|event|exhibition|opening reception|show dates|vernissage)\b/.test(text)) return "Event / exhibition";
+  if (/\b(reserve|reservation|purchase|buy(?:ing)?|place an order|order this|how can i pay|payment methods)\b/.test(text)) return "Purchase inquiry";
+  if (/\b(price|pricing|how much|cost|available|availability|still for sale|in stock)\b/.test(text)) return "Artwork availability / price";
+  if (/\b(medium|dimensions|size|materials|artwork details|painting details|what is it made of)\b/.test(text)) return "Artwork information";
   return "Client conversation";
+}
+
+function replyBody(message: string) {
+  return `${message}\n\n${SIGNOFF}`;
+}
+
+function replyFor(category: MailCategory): SuggestedReply | null {
+  switch (category) {
+    case "Gallery visit":
+      return { category, body: replyBody(`Hello,\n\nThank you for your interest in visiting Studio Seraai. We would be delighted to welcome you.\n\nYou will find us at ${ADDRESS}. You can reach the gallery at ${PHONE}. Please share the day and time you have in mind, and our team can help arrange your visit.`) };
+    case "Gallery hours":
+      return { category, body: replyBody(`Hello,\n\nThank you for planning a visit to Studio Seraai. Please let us know your preferred day and time, and our gallery team will confirm the current visiting hours and availability.`) };
+    case "Artwork information":
+      return { category, body: replyBody(`Hello,\n\nThank you for your interest in the collection. ${ARTWORK_REFERENCE} Our team will share the confirmed details, such as medium and dimensions, for that specific work.`) };
+    case "Artwork availability / price":
+      return { category, body: replyBody(`Hello,\n\nThank you for your interest in a Studio Seraai artwork. ${ARTWORK_REFERENCE} Our team will confirm its current availability and price.`) };
+    case "Purchase inquiry":
+      return { category, body: replyBody(`Hello,\n\nThank you for considering a work from Studio Seraai. ${ARTWORK_REFERENCE} Our team will confirm availability and guide you through the current purchase and payment options. No reservation is made until the gallery confirms it.`) };
+    case "Shipping / delivery":
+      return { category, body: replyBody(`Hello,\n\nThank you for your inquiry. Please share the artwork you are interested in and the city or postal code for delivery. Our team will check the available packing and delivery options and confirm the cost and timing.`) };
+    case "Commission inquiry":
+      return { category, body: replyBody(`Hello,\n\nThank you for sharing your commission idea. Please tell us a little about the subject, preferred size or medium, your timeline, and budget range. Our team will review the request and let you know whether it can be accommodated.`) };
+    case "Artist submission":
+      return { category, body: replyBody(`Hello,\n\nThank you for reaching out to Studio Seraai and for your interest in exhibiting with us. Please send a portfolio link, a short introduction to your practice, and your website or social profile if available. Our team will review your submission and follow up.`) };
+    case "Event / exhibition":
+      return { category, body: replyBody(`Hello,\n\nThank you for your interest in Studio Seraai's exhibitions and events. Please let us know which event you mean and the date you are considering. Our team will confirm the latest schedule, visitor arrangements, and any RSVP details.`) };
+    case "Press / collaboration":
+      return { category, body: replyBody(`Hello,\n\nThank you for considering Studio Seraai. Please share a short outline of the publication, project, or collaboration, along with your timeline and contact details. Our team will review it and get back to you.`) };
+    case "Certificate / authenticity":
+      return { category, body: replyBody(`Hello,\n\nThank you for getting in touch. Please share the artwork title, artist name, or inventory reference, and a photo if convenient. Our team will check the gallery records and confirm what documentation is available for that work.`) };
+    case "Artwork care / framing":
+      return { category, body: replyBody(`Hello,\n\nThank you for asking. Care and framing can depend on the specific work and its materials. Please share the artwork title or a clear photo, and our team will provide guidance appropriate to that piece.`) };
+    default:
+      return null;
+  }
 }
 
 export function suggestedReply(msg: GmailMessage): SuggestedReply {
   const subject = getHeader(msg, "Subject");
   const body = getPlainBody(msg).slice(0, 6000);
-  const text = `${subject}\n${body}`.toLowerCase();
   const category = categoryFor(subject, body);
-
-  if (/\b(address|location|located|where are you|where is (the )?gallery|visit(ing)? the gallery)\b/.test(text)) {
-    return { category: "Gallery visit", body: `Thank you for reaching out. Studio Seraai is at Building 12-E, 8th Zamzama Commercial Lane, DHA Phase 5, Karachi, 75500. You can reach the gallery at (021) 3339 1449.\n\nPlease let us know when you would like to visit so our team can help with arrangements.\n\n${SIGNOFF}` };
-  }
-  if (/\b(hours|opening time|open today|when are you open)\b/.test(text)) {
-    return { category: "Gallery visit", body: `Thank you for your interest in visiting Studio Seraai. Please share your preferred date and time, and our gallery team will confirm availability.\n\n${SIGNOFF}` };
-  }
-  if (/\b(price|pricing|how much|available|availability|purchase|buy|interested in|commission)\b/.test(text)) {
-    return { category: "Artwork inquiry", body: `Thank you for your interest in Studio Seraai. Please send us the artwork title, artist name, or a link/photo of the piece you have in mind. Our team will confirm its current availability and price.\n\n${SIGNOFF}` };
-  }
-  if (/\b(artist|portfolio|represent|exhibition proposal|show proposal)\b/.test(text)) {
-    return { category: "Artist inquiry", body: `Thank you for contacting Studio Seraai and for your interest in exhibiting with us. Please share a portfolio link and a short introduction to your work. Our gallery team will review it and follow up.\n\n${SIGNOFF}` };
-  }
-  return { category, body: `Thank you for reaching out to Studio Seraai. We have received your message, and our gallery team will get back to you as soon as possible.\n\n${SIGNOFF}` };
+  return replyFor(category) ?? {
+    category,
+    body: replyBody("Hello,\n\nThank you for contacting Studio Seraai. We have received your message, and our gallery team will review it and get back to you.")
+  };
 }
 
-/** Only replies to routine, high-confidence gallery questions are eligible for unattended sending. */
+/** Sends only a tailored response for a clear gallery inquiry; uncertain and operational mail stays with the team. */
 export function automaticReply(msg: GmailMessage): SuggestedReply | null {
   const subject = getHeader(msg, "Subject");
   const body = getPlainBody(msg).slice(0, 6000);
-  const text = `${subject}\n${body}`.toLowerCase();
   const category = categoryFor(subject, body);
-
-  if (category === "Gallery visit") {
-    if (/\b(address|location|located|where are you|where is (the )?gallery|visit(ing)? the gallery)\b/.test(text)) {
-      return { category, body: `Thank you for reaching out. Studio Seraai is at Building 12-E, 8th Zamzama Commercial Lane, DHA Phase 5, Karachi, 75500. You can reach the gallery at (021) 3339 1449.\n\nPlease let us know when you would like to visit so our team can help with arrangements.\n\n${SIGNOFF}` };
-    }
-    if (/\b(hours|opening time|open today|when are you open)\b/.test(text)) {
-      return { category, body: `Thank you for your interest in visiting Studio Seraai. Please share your preferred date and time, and our gallery team will confirm availability.\n\n${SIGNOFF}` };
-    }
-    return null;
-  }
-
-  if (category === "Artwork inquiry" && /\b(price|pricing|how much|available|availability|purchase|buy|interested in|commission)\b/.test(text)) {
-    return { category, body: `Thank you for your interest in Studio Seraai. Please send us the artwork title, artist name, or a link/photo of the piece you have in mind. Our team will confirm its current availability and price.\n\n${SIGNOFF}` };
-  }
-
-  if (category === "Artist inquiry" && /\b(artist|portfolio|represent|exhibition submission|show proposal)\b/.test(text)) {
-    return { category, body: `Thank you for contacting Studio Seraai and for your interest in exhibiting with us. Please share a portfolio link and a short introduction to your work. Our gallery team will review it and follow up.\n\n${SIGNOFF}` };
-  }
-
-  return null;
+  return replyFor(category);
 }
-
