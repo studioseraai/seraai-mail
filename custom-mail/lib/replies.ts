@@ -37,8 +37,8 @@ export function categoryFor(subject: string, snippet: string): MailCategory {
   if (/\b(press|media inquiry|interview|partnership|collaborat(?:e|ion)|sponsorship)\b/.test(text)) return "Press / collaboration";
   if (/\b(certificate of authenticity|authenticity|certificate|provenance|coa)\b/.test(text)) return "Certificate / authenticity";
   if (/\b(fram(?:e|ing|ed)|care instructions|clean(?:ing)?|preserv(?:e|ation)|hang(?:ing)?)\b/.test(text)) return "Artwork care / framing";
-  if (/\b(deliver(?:y|ies)|ship(?:ping)?|courier|dispatch|send it to|send to)\b/.test(text)) return "Shipping / delivery";
-  if (/\b(commiss(?:ion|ioned)|custom (?:art|artwork|painting)|made to order)\b/.test(text)) return "Commission inquiry";
+  if (/\b(deliver(?:y|ies)?|ship(?:ping)?|courier|dispatch|send it to|send to)\b/.test(text)) return "Shipping / delivery";
+  if (/\b(commission(?:s|ed)?|custom (?:art|artwork|painting)|made to order)\b/.test(text)) return "Commission inquiry";
   if (/\b(opening hours|gallery hours|business hours|when are you open|open today|opening time|what time do you open)\b/.test(text)) return "Gallery hours";
   if (/\b(address|location|located|directions|where are you|where is (?:the|your) gallery|visit(?:ing)? (?:the )?gallery|come by|come visit)\b/.test(text)) return "Gallery visit";
   if (/\b(rsvp|event|exhibition|opening reception|show dates|vernissage)\b/.test(text)) return "Event / exhibition";
