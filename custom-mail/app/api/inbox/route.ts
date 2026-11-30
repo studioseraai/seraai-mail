@@ -8,7 +8,7 @@ import { categoryFor } from "@/lib/replies";
 export async function GET(req: NextRequest) {
   if (!isSignedIn(req)) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   try {
-    const list = await gmailFetch<{ messages?: { id: string }[] }>("/messages", { q: "in:inbox newer_than:30d -in:sent", maxResults: "40" });
+    const list = await gmailFetch<{ messages?: { id: string }[] }>("/messages", { q: 'in:inbox newer_than:30d {-in:sent subject:"Website enquiry"}', maxResults: "40" });
     const messages = await Promise.all((list.messages ?? []).map(({ id }) => gmailFetch<GmailMessage>(`/messages/${encodeURIComponent(id)}`, { format: "metadata", metadataHeaders: ["From", "To", "Subject", "Date", "List-Unsubscribe", "Precedence"] })));
     const trusted = await getTrustedSenders();
     const rows = messages.map((m) => {
