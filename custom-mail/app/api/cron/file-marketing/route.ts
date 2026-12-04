@@ -1,3 +1,4 @@
+import { get, put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import { autoReplyEnabled, automationEnabled, ensureLabel, getAccount, getTrustedSenders, hasAutoReplied, markAutoReplied, recordAutomationRun } from "@/lib/store";
 import { gmailFetch, getHeader, type GmailMessage } from "@/lib/gmail";
@@ -82,6 +83,18 @@ export async function GET(req: NextRequest) {
       const to = replyAddress(getHeader(msg, "Reply-To") || getHeader(msg, "From"));
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) { skipped++; continue; }
 
+      // A persistent, private claim prevents concurrent cron runs from sending the same reply.
+      // Keep the claim on ambiguous send failure so staff can review rather than risk a duplicate.
+      const claimPath = `private/seraai-mail/reply-claims/${encodeURIComponent(id)}.json`;
+      try {
+        await put(claimPath, JSON.stringify({ claimedAt: new Date().toISOString() }), {
+          access: "private", addRandomSuffix: false, allowOverwrite: false, contentType: "application/json",
+        });
+      } catch (claimError) {
+        const existing = await get(claimPath, { access: "private" });
+        if (existing?.statusCode === 200) { await existing.stream?.cancel(); skipped++; continue; }
+        throw claimError;
+      }
       await gmailFetch("/messages/send", undefined, { method: "POST", body: JSON.stringify({ threadId: msg.threadId, raw: buildRawReply(msg, to, suggestion.body) }) });
       await gmailFetch(`/messages/${encodeURIComponent(id)}/modify`, undefined, { method: "POST", body: JSON.stringify({ addLabelIds: [repliedLabel] }) });
       await markAutoReplied(id);
