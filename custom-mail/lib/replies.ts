@@ -21,8 +21,10 @@ export type MailCategory =
 export type SuggestedReply = { category: MailCategory; body: string };
 
 const SIGNOFF = "Warm regards,\nStudio Seraai\nA Gallery Where Walls Breathe Art.";
-const ADDRESS = "Building 12-E, 8th Zamzama Commercial Lane, DHA Phase 5, Karachi, 75500";
-const PHONE = "(021) 3339 1449";
+const ADDRESS = "40-C, Lane 4, Shahbaz Commercial Area, DHA Phase 6, Karachi 75500, Pakistan";
+const PHONE = "+92 300 1737224";
+const MAPS = "https://www.google.com/maps/dir//STUDIO+SERAAI,+40-C+Ln+4,+D.H.A+Phase+6+Shahbaz+Commercial+Area+Phase+6+Defence+Housing+Authority,+Karachi,+75500,+Pakistan/@24.7983206,67.0583741,15z/data=!4m8!4m7!1m0!1m5!1m1!1s0x3eb33da1aaaacf9b:0x12a54f333f504e5a!2m2!1d67.0490463!2d24.7946244?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D";
+const VISIT_DETAILS = `Our gallery is located at ${ADDRESS}.\nGoogle Maps: ${MAPS}\nPhone/WhatsApp: ${PHONE}\nOpening hours: Monday–Saturday, 11 AM–8 PM (Pakistan Standard Time). We are closed on Sundays.\nVisits are by prior appointment only. Please share your preferred date and time, and our team will confirm availability.`;
 const ARTWORK_REFERENCE = "Please share the artwork title, artist name, inventory reference, or a link/photo of the piece.";
 
 function messageText(subject: string, body: string) {
@@ -55,9 +57,9 @@ function replyBody(message: string) {
 function replyFor(category: MailCategory): SuggestedReply | null {
   switch (category) {
     case "Gallery visit":
-      return { category, body: replyBody(`Hello,\n\nThank you for your interest in visiting Studio Seraai. We would be delighted to welcome you.\n\nYou will find us at ${ADDRESS}. You can reach the gallery at ${PHONE}. Please share the day and time you have in mind, and our team can help arrange your visit.`) };
+      return { category, body: replyBody(`Hello,\n\nThank you for your interest in visiting Studio Seraai. We would be delighted to welcome you.\n\n${VISIT_DETAILS}`) };
     case "Gallery hours":
-      return { category, body: replyBody(`Hello,\n\nThank you for planning a visit to Studio Seraai. Please let us know your preferred day and time, and our gallery team will confirm the current visiting hours and availability.`) };
+      return { category, body: replyBody(`Hello,\n\nThank you for planning a visit to Studio Seraai.\n\n${VISIT_DETAILS}`) };
     case "Artwork information":
       return { category, body: replyBody(`Hello,\n\nThank you for your interest in the collection. ${ARTWORK_REFERENCE} Our team will share the confirmed details, such as medium and dimensions, for that specific work.`) };
     case "Artwork availability / price":
